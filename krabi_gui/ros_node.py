@@ -12,6 +12,7 @@ from builtin_interfaces.msg import Duration
 from geometry_msgs.msg import PoseStamped
 from sensor_msgs.msg import BatteryState
 from std_msgs.msg import Bool, String
+from std_srvs.srv import Trigger
 
 try:
     from sensor_msgs.msg import Image as RosImage
@@ -24,13 +25,6 @@ try:
     _HAS_ACTUATORS = True
 except ImportError:
     _HAS_ACTUATORS = False
-
-try:
-    from krabi_msgs.msg import RecalageZones
-    from krabi_msgs.srv import StartRecalage
-    _HAS_RECALAGE = True
-except ImportError:
-    _HAS_RECALAGE = False
 
 try:
     from diagnostic_msgs.msg import DiagnosticArray
@@ -116,11 +110,9 @@ class KrabiGuiNode(Node):
         if self._pre_match is not None:
             self.create_subscription(String, '/krabi_ns/pre_match_state',
                                      self._on_pre_match_state, _LATCHED_QOS)
-            if _HAS_RECALAGE:
-                self.create_subscription(RecalageZones, '/krabi_ns/recalage_zones',
-                                         self._on_recalage_zones, _LATCHED_QOS)
-                self._recalage_client = self.create_client(
-                    StartRecalage, '/krabi_ns/start_recalage_zone')
+            self.create_subscription(PoseStamped, '/krabi_ns/recalage_pose',
+                                     self._on_recalage_pose, _LATCHED_QOS)
+            self._recalage_client = self.create_client(Trigger, '/krabi_ns/start_recalage')
 
         self._start_pub = self.create_publisher(Bool, '/krabi_ns/match_start', 1)
 
@@ -221,11 +213,10 @@ class KrabiGuiNode(Node):
     def _on_pre_match_state(self, msg: String) -> None:
         self._pre_match.stateReceived.emit(msg.data)
 
-    def _on_recalage_zones(self, msg) -> None:
-        self._pre_match.zonesReceived.emit(
-            [{'name': z.name, 'label': z.label, 'x': z.x, 'y': z.y, 'theta': z.theta}
-             for z in msg.zones],
-            msg.default_zone, list(msg.errors))
+    def _on_recalage_pose(self, msg: PoseStamped) -> None:
+        q = msg.pose.orientation
+        yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+        self._pre_match.poseReceived.emit(msg.pose.position.x, msg.pose.position.y, yaw)
 
     # ------------------------------------------------------------------
     # Publishers (called from Qt main thread via slots)
@@ -236,11 +227,11 @@ class KrabiGuiNode(Node):
             m = Bool(); m.data = is_blue
             self._team_pub.publish(m)
 
-    def start_recalage(self, zone: str) -> None:
+    def start_recalage(self) -> None:
         if self._recalage_client is None or not self._recalage_client.service_is_ready():
             self._pre_match.recalageAnswered.emit(False, 'le robot ne répond pas')
             return
-        future = self._recalage_client.call_async(StartRecalage.Request(zone=zone))
+        future = self._recalage_client.call_async(Trigger.Request())
 
         def done(f):
             try:

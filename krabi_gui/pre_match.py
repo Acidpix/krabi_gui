@@ -1,4 +1,4 @@
-"""Pre-match state of the robot, recalage zones and restart, exposed to QML."""
+"""Pre-match state of the robot, recalage and restart, exposed to QML."""
 
 import time
 
@@ -15,16 +15,15 @@ _RESTART_S = 20.0  # no silence seen by then: the restart did not work, show the
 
 class PreMatch(QObject):
     bannerChanged = Signal()
-    zonesChanged = Signal()
-    selectedZoneChanged = Signal()
+    poseChanged = Signal()
     messageChanged = Signal()
 
-    recalageRequested = Signal(str)  # zone name
+    recalageRequested = Signal()
     restartRequested = Signal()
 
     # Emitted from the ROS thread, handled in the Qt thread
     stateReceived = Signal(str)
-    zonesReceived = Signal('QVariantList', str, 'QVariantList')
+    poseReceived = Signal(float, float, float)
     recalageAnswered = Signal(bool, str)
 
     def __init__(self, tirette, diagnostics, parent=None, clock=time.monotonic):
@@ -35,16 +34,14 @@ class PreMatch(QObject):
         self._state = ''
         self._last_state = None      # time of the last state received
         self._restart_at = None      # time of the restart, until the robot goes silent
-        self._zones = []
-        self._zone_errors = []
-        self._default_zone = ''
-        self._selected = ''
+        self._pose = None            # (x, y, theta) where to put the robot before a recalage
+        self._pose_before_restart = None
         self._message = ''
         self._banner = {}
         self._flags = ()
 
         self.stateReceived.connect(self._on_state, Qt.QueuedConnection)
-        self.zonesReceived.connect(self._on_zones, Qt.QueuedConnection)
+        self.poseReceived.connect(self._on_pose, Qt.QueuedConnection)
         self.recalageAnswered.connect(self._on_answer, Qt.QueuedConnection)
         tirette.insertedChanged.connect(self._refresh, Qt.QueuedConnection)
         diagnostics.rosItemsChanged.connect(self._refresh, Qt.QueuedConnection)
@@ -80,18 +77,22 @@ class PreMatch(QObject):
         """RESTART COLOR asked, the old stack may still be talking: do not trust it."""
         return self._restart_at is not None
 
-    @Property('QVariantList', notify=zonesChanged)
-    def zones(self) -> list:
-        """List of {name, label, x, y, theta}, for the colour of the robot."""
-        return [] if self.restarting else self._zones
+    @Property(bool, notify=poseChanged)
+    def hasPose(self) -> bool:
+        """The robot said where to put it (not the case if its recalage file is wrong)."""
+        return self._pose is not None and not self.restarting
 
-    @Property('QVariantList', notify=zonesChanged)
-    def zoneErrors(self) -> list:
-        return [] if self.restarting else self._zone_errors
+    @Property(float, notify=poseChanged)
+    def poseX(self) -> float:
+        return self._pose[0] if self._pose else 0.0
 
-    @Property(str, notify=selectedZoneChanged)
-    def selectedZone(self) -> str:
-        return self._selected
+    @Property(float, notify=poseChanged)
+    def poseY(self) -> float:
+        return self._pose[1] if self._pose else 0.0
+
+    @Property(float, notify=poseChanged)
+    def poseTheta(self) -> float:
+        return self._pose[2] if self._pose else 0.0
 
     @Property(str, notify=messageChanged)
     def message(self) -> str:
@@ -102,17 +103,11 @@ class PreMatch(QObject):
     # Slots callable from QML
     # ------------------------------------------------------------------
 
-    @Slot(str)
-    def selectZone(self, name: str) -> None:
-        if name != self._selected:
-            self._selected = name
-            self.selectedZoneChanged.emit()
-
     @Slot()
     def startRecalage(self) -> None:
-        if self.canRecalage and self._selected:
+        if self.canRecalage:
             self._set_message('')
-            self.recalageRequested.emit(self._selected)
+            self.recalageRequested.emit()
 
     @Slot()
     def restart(self) -> None:
@@ -121,8 +116,9 @@ class PreMatch(QObject):
             return
         self._restart_at = self._clock()
         self._state = ''
-        self.zonesChanged.emit()
-        self.selectZone('')
+        # The new stack sends its own pose, or none if its recalage file is wrong
+        self._pose_before_restart, self._pose = self._pose, None
+        self.poseChanged.emit()
         self._set_message('')
         self._refresh()
         self.restartRequested.emit()
@@ -143,8 +139,9 @@ class PreMatch(QObject):
             silent = self._last_state is None or now - self._last_state >= _SILENCE_S
             if silent or now - self._restart_at > _RESTART_S:
                 self._restart_at = None
-                self.zonesChanged.emit()
-                self.selectZone(self._default_zone)
+                if not silent and self._pose is None:  # the old stack is still there
+                    self._pose = self._pose_before_restart
+                self.poseChanged.emit()
         self._last_state = now
         if self._restart_at is None:
             if state != self._state:
@@ -152,13 +149,10 @@ class PreMatch(QObject):
             self._state = state
         self._refresh()
 
-    @Slot('QVariantList', str, 'QVariantList')
-    def _on_zones(self, zones: list, default_zone: str, errors: list) -> None:
-        self._zones, self._zone_errors = zones, errors
-        self._default_zone = default_zone
-        self.zonesChanged.emit()
-        if not self.restarting and self._selected not in [z['name'] for z in zones]:
-            self.selectZone(default_zone)
+    @Slot(float, float, float)
+    def _on_pose(self, x: float, y: float, theta: float) -> None:
+        self._pose = (x, y, theta)
+        self.poseChanged.emit()
 
     @Slot(bool, str)
     def _on_answer(self, success: bool, message: str) -> None:

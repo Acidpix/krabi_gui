@@ -1,11 +1,11 @@
 import QtQuick
 
-// Starts the recalage of the selected zone (with or without the tirette)
+// Starts the recalage (with or without the tirette)
 Rectangle {
     id: root
 
     required property var palette
-    readonly property bool active: preMatch.canRecalage && preMatch.selectedZone !== ""
+    readonly property bool active: preMatch.canRecalage
 
     radius: 10
     color: !active             ? root.palette.surface

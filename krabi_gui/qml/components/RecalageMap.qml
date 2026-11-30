@@ -1,13 +1,13 @@
 import QtQuick
 
-// Table seen from above (same view as the Carte page), with the recalage zones of the robot.
-// Click on a zone to select it. Field: X+ to the left, Y+ to the bottom.
+// Table seen from above (same view as the Carte page), showing where to put the robot before
+// the recalage. Field: X+ to the left, Y+ to the bottom.
 Item {
     id: root
 
     readonly property real fieldW: 3.0
     readonly property real fieldH: 2.0
-    readonly property real zoneRadius: 0.13  // m
+    readonly property real markerRadius: 0.13  // m
 
     // Crates at the start of the match (same as the Carte page)
     readonly property var groupDefs: [
@@ -65,21 +65,21 @@ Item {
         }
     }
 
-    // ── Zones and robot ────────────────────────────────────────────────────
+    // ── Recalage pose and robot ────────────────────────────────────────────────────
     Canvas {
-        id: zoneCanvas
+        id: poseCanvas
         anchors.fill: parent
         onWidthChanged:  requestPaint()
         onHeightChanged: requestPaint()
 
         Connections {
             target: preMatch
-            function onZonesChanged()        { zoneCanvas.requestPaint() }
-            function onSelectedZoneChanged() { zoneCanvas.requestPaint() }
+            function onPoseChanged() { poseCanvas.requestPaint() }
+            function onBannerChanged() { poseCanvas.requestPaint() }  // restart hides the pose
         }
         Connections {
             target: robotStatus
-            function onPoseChanged() { zoneCanvas.requestPaint() }
+            function onPoseChanged() { poseCanvas.requestPaint() }
         }
 
         // Front of the robot at -x, as on the Carte page
@@ -99,35 +99,35 @@ Item {
             var ctx = getContext("2d")
             ctx.clearRect(0, 0, width, height)
             var g = root.geometry()
-            var r = root.zoneRadius * g.scale
-            var zones = preMatch.zones
+            var r = root.markerRadius * g.scale
 
-            for (var zi = 0; zi < zones.length; zi++) {
-                var zone = zones[zi]
-                var selected = zone.name === preMatch.selectedZone
-                var p = root.toScreen(g, zone.x, zone.y)
+            if (preMatch.hasPose) {
+                var p = root.toScreen(g, preMatch.poseX, preMatch.poseY)
+                var label = "Poser le robot ici"
 
                 ctx.save()
                 ctx.translate(p.x, p.y)
-                ctx.fillStyle   = selected ? "rgba(34,197,94,0.35)" : "rgba(15,17,23,0.45)"
-                ctx.strokeStyle = selected ? "#22c55e" : "#ffffff"
-                ctx.lineWidth   = selected ? 3 : 1.5
+                ctx.fillStyle   = "rgba(34,197,94,0.35)"
+                ctx.strokeStyle = "#22c55e"
+                ctx.lineWidth   = 3
                 ctx.beginPath()
                 ctx.arc(0, 0, r, 0, Math.PI * 2)
                 ctx.fill()
                 ctx.stroke()
-                ctx.fillStyle = selected ? "#22c55e" : "#ffffff"
-                arrow(ctx, r, zone.theta)
+                ctx.fillStyle = "#22c55e"
+                arrow(ctx, r, preMatch.poseTheta)
 
                 ctx.font         = "bold 12px sans-serif"
                 ctx.textAlign    = "center"
                 ctx.textBaseline = "middle"
-                var tw = ctx.measureText(zone.label).width + 10
-                var ty = zone.y > 0 ? -r - 16 : r + 16  // towards the centre: never cut
+                var tw = ctx.measureText(label).width + 10
+                var ty = preMatch.poseY > 0 ? -r - 16 : r + 16  // towards the centre
+                // Never cut by the side of the table
+                var tx = Math.max(tw / 2 - p.x, Math.min(0, width - tw / 2 - p.x))
                 ctx.fillStyle = "rgba(15,17,23,0.85)"
-                ctx.fillRect(-tw / 2, ty - 9, tw, 18)
-                ctx.fillStyle = selected ? "#86efac" : "#ffffff"
-                ctx.fillText(zone.label, 0, ty)
+                ctx.fillRect(tx - tw / 2, ty - 9, tw, 18)
+                ctx.fillStyle = "#86efac"
+                ctx.fillText(label, tx, ty)
                 ctx.restore()
             }
 
@@ -144,22 +144,6 @@ Item {
             ctx.stroke()
             arrow(ctx, r * 0.55, robotStatus.robotAngle)
             ctx.restore()
-        }
-    }
-
-    MouseArea {
-        anchors.fill: parent
-        onClicked: function(mouse) {
-            var g = root.geometry()
-            var x = root.fieldW / 2 - (mouse.x - g.ox) / g.scale
-            var y = (mouse.y - g.oy) / g.scale - root.fieldH / 2
-            for (var zi = 0; zi < preMatch.zones.length; zi++) {
-                var z = preMatch.zones[zi]
-                if (Math.hypot(x - z.x, y - z.y) <= root.zoneRadius * 1.3) {
-                    preMatch.selectZone(z.name)
-                    return
-                }
-            }
         }
     }
 }

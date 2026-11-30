@@ -14,13 +14,13 @@ from banner import banner, can_recalage, can_restart  # noqa: E402
     (False, 'ready', True, [], 'ROBOT DÉMARRE…', 'grey'),
     (True, '', True, [], 'ROBOT DÉMARRE…', 'grey'),
     (True, 'wait_tirette_in', False, [], 'TIRETTE EN ATTENTE', 'wait'),
-    (True, 'wait_tirette_in: recalé (Départ)', False, ['a : b'],
-     'TIRETTE EN ATTENTE — recalé (Départ)', 'wait'),
+    (True, 'wait_tirette_in: recalé', False, ['a : b'],
+     'TIRETTE EN ATTENTE — recalé', 'wait'),
     (True, 'init', True, [], 'INITIALISATION…', 'busy'),
     (True, 'recalage: 2/3 wall Y_MIN 0.10', False, [],
      'RECALAGE EN COURS — 2/3 wall Y_MIN 0.10', 'busy'),
     (True, 'ready', True, [], 'ROBOT PRÊT', 'ready'),
-    (True, 'ready: recalé (Départ)', True, [], 'ROBOT PRÊT — recalé (Départ)', 'ready'),
+    (True, 'ready: recalé', True, [], 'ROBOT PRÊT — recalé', 'ready'),
     (True, 'ready', False, [], 'TIRETTE EN ATTENTE', 'wait'),
     (True, 'ready', True, ['CAN : muet'], 'PAS PRÊT : CAN : muet', 'error'),
     (True, 'ready', True, ['CAN : muet', 'x : y'], 'PAS PRÊT : CAN : muet (+1)', 'error'),
@@ -34,7 +34,7 @@ def test_banner(alive, state, inserted, errors, text, kind):
 
 
 @pytest.mark.parametrize('state, allowed', [
-    ('wait_tirette_in', True), ('wait_tirette_in: recalé (Départ)', True), ('ready', True),
+    ('wait_tirette_in', True), ('wait_tirette_in: recalé', True), ('ready', True),
     ('recalage_failed: x', True), ('recalage: préparation', False), ('init', False),
     ('match', False), ('end', False), ('', False),
 ])
