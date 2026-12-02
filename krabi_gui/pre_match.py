@@ -2,7 +2,7 @@
 
 import time
 
-from PySide6.QtCore import QObject, QTimer, Qt, Signal, Property, Slot
+from PySide6.QtCore import Property, QObject, Qt, QTimer, Signal, Slot
 
 try:
     from .banner import banner, can_recalage, can_restart
@@ -79,7 +79,7 @@ class PreMatch(QObject):
 
     @Property(bool, notify=poseChanged)
     def hasPose(self) -> bool:
-        """The robot said where to put it (not the case if its recalage file is wrong)."""
+        """Tell whether the robot said where to put it (not if its recalage file is wrong)."""
         return self._pose is not None and not self.restarting
 
     @Property(float, notify=poseChanged)

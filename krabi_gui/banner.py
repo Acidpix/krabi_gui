@@ -1,4 +1,5 @@
-"""Banner shown on every page: what the robot is doing, and whether it is ready.
+"""
+Banner shown on every page: what the robot is doing, and whether it is ready.
 
 No Qt and no ROS here, so that the rules can be tested alone (test/test_banner.py).
 """
@@ -14,7 +15,10 @@ def split_state(raw: str) -> tuple[str, str]:
 
 
 def banner(alive: bool, raw_state: str, tirette_inserted: bool, errors: list[str]) -> dict:
-    """Return {'text', 'kind'}; kind: grey, wait (yellow, blinking), busy, ready, error, match, end.
+    """
+    Return {'text', 'kind'}.
+
+    kind: grey, wait (yellow, blinking), busy, ready, error, match, end.
 
     alive: the robot published its state recently, and is not being restarted.
     errors: ROS diagnostics in error, "name : message".

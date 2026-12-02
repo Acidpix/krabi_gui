@@ -6,6 +6,7 @@ import threading
 import rclpy
 from rclpy.node import Node
 from rclpy.executors import SingleThreadedExecutor
+from rclpy.qos import QoSDurabilityPolicy
 from tf2_ros import Buffer, TransformListener
 import tf2_geometry_msgs  # noqa: F401 — registers PoseStamped transform support
 from builtin_interfaces.msg import Duration
@@ -42,7 +43,6 @@ try:
 except Exception:
     _CAM_QOS = 1  # fallback: plain integer depth
 
-from rclpy.qos import QoSDurabilityPolicy
 _LATCHED_QOS = QoSProfile(depth=1, durability=QoSDurabilityPolicy.TRANSIENT_LOCAL)
 
 

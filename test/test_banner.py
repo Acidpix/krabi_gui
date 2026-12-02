@@ -1,13 +1,12 @@
 """Rules of the state banner (no Qt, no ROS): pytest test/test_banner.py."""
 
-import sys
 from pathlib import Path
-
-import pytest
+import sys
 
 sys.path.insert(0, str(Path(__file__).parent.parent / 'krabi_gui'))
 
-from banner import banner, can_recalage, can_restart  # noqa: E402
+from banner import banner, can_recalage, can_restart  # noqa: E402, I100
+import pytest  # noqa: E402
 
 
 @pytest.mark.parametrize('alive, state, inserted, errors, text, kind', [
