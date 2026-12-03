@@ -4,18 +4,20 @@
 #   deploy/deploy.sh [user@]robot [--no-build] [--no-service]
 #
 # Environment:
-#   ROBOT_WS     colcon workspace on the robot       (default: ~/krabi_workspace)
+#   ROBOT_WS     colcon workspace on the robot       (default: ~/krabi_ws)
 #   ROBOT_DIR    where the GUI is installed there     (default: ~/krabi_gui_bin)
 #   WS           colcon workspace here                (default: the one holding this package)
 #   SLINT_PREFIX Slint C++ SDK folder                 (default: ~/opt/slint-cpp/Slint-cpp-*-Linux-*)
 #
 # The robot must have the same architecture and Ubuntu/ROS as this machine.
+# Started with "sh deploy.sh"? Run it again with bash.
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WS="${WS:-$(cd "$HERE/../../.." && pwd)}"
 ROBOT_DIR="${ROBOT_DIR:-krabi_gui_bin}"
-ROBOT_WS="${ROBOT_WS:-krabi_workspace}"
+ROBOT_WS="${ROBOT_WS:-krabi_ws}"
 BUILD=1
 SERVICE=1
 HOST=""
