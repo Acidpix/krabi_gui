@@ -20,6 +20,12 @@ export global Theme {
     out property <color> yellow: #f59e0b;
 }
 
+// Progress of a long press (see HoldButton), drawn around the whole screen by MainWindow.
+export global HoldProgress {
+    in-out property <float> value: 0.0;  // 0..1
+    in-out property <color> tone: #ef4444;
+}
+
 // Everything the C++ side pushes (in) and everything the UI asks for (callbacks).
 export global Backend {
     // ── Match ──────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import { Theme, Backend, DiagItem } from "globals.slint";
+import { Theme, Backend, DiagItem, HoldProgress } from "globals.slint";
 
 // Rounded clickable box with a label: the building block of every button.
 export component PillButton inherits Rectangle {
@@ -148,79 +148,50 @@ export component StateBanner inherits Rectangle {
     }
 }
 
-// Modal confirmation: title, optional detail, ANNULER / confirm. Covers its parent.
-export component ConfirmDialog inherits Rectangle {
-    in-out property <bool> open: false;
-    in property <string> title;
-    in property <string> detail;
-    in property <string> confirm-text;
-    in property <color> accent: #ef4444;
-    in property <color> accent-bg: #1f0e0e;
-    in property <color> accent-text: #fca5a5;
+// Button to hold pressed for `hold-time` to confirm. The progress fills the button and the
+// outline of the whole screen (HoldProgress, drawn by MainWindow), in the colour of the button.
+export component HoldButton inherits Rectangle {
+    in property <string> text;
+    in property <color> tone;           // outline, progress and screen outline
+    in property <color> fg: tone;
+    in property <color> bg: #1a1000;
+    in property <length> font-size: 12px;
+    in property <duration> hold-time: 2s;
+    in property <bool> enabled: true;
     callback confirmed();
 
-    background: #000000b0;
-    visible: open;
+    property <float> p: area.pressed && enabled ? 1.0 : 0.0;
+    animate p { duration: area.pressed ? root.hold-time : 150ms; easing: linear; }
+    changed p => {
+        HoldProgress.tone = root.tone;
+        HoldProgress.value = root.p;
+        if (root.p >= 0.999) {
+            root.confirmed();
+        }
+    }
 
-    // Nothing behind the dialog can be clicked
-    TouchArea { }
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: tone;
+    background: bg;
+    clip: true;
 
     Rectangle {
-        width: 380px;
-        height: root.detail == "" ? 150px : 210px;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        border-radius: 16px;
-        background: Theme.surface;
-        border-color: root.accent;
-        border-width: 2px;
-
-        VerticalLayout {
-            padding: 24px;
-            spacing: 18px;
-            alignment: center;
-
-            Text {
-                text: root.title;
-                color: Theme.text-pri;
-                font-size: 16px;
-                font-weight: 700;
-                letter-spacing: 1px;
-                horizontal-alignment: center;
-            }
-            if root.detail != "": Text {
-                text: root.detail;
-                color: Theme.text-pri;
-                font-size: 13px;
-                wrap: word-wrap;
-                horizontal-alignment: center;
-            }
-            HorizontalLayout {
-                alignment: center;
-                spacing: 16px;
-
-                PillButton {
-                    width: 140px;
-                    height: 48px;
-                    text: "ANNULER";
-                    bg-pressed: Theme.surface2;
-                    clicked => { root.open = false; }
-                }
-                PillButton {
-                    width: 140px;
-                    height: 48px;
-                    text: root.confirm-text;
-                    fg: root.accent-text;
-                    bg: root.accent-bg;
-                    bg-pressed: Theme.surface2;
-                    line: root.accent;
-                    clicked => {
-                        root.open = false;
-                        root.confirmed();
-                    }
-                }
-            }
-        }
+        x: 0px;
+        width: parent.width * root.p;
+        background: root.tone.with-alpha(0.35);
+    }
+    Text {
+        text: root.text;
+        color: root.fg;
+        font-size: root.font-size;
+        font-weight: 600;
+        letter-spacing: 1px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    area := TouchArea {
+        enabled: root.enabled;
     }
 }
 

@@ -1,5 +1,5 @@
 import { Theme, Backend } from "../globals.slint";
-import { PillButton, Caption, ConfirmDialog } from "../components.slint";
+import { PillButton, Caption, HoldButton } from "../components.slint";
 
 component TeamButton inherits Rectangle {
     in property <string> text;
@@ -179,21 +179,17 @@ export component PreparationPage inherits Rectangle {
         }
     }
 
-    // ── Poweroff button — bottom-left corner ──────────────────────────
-    pwr := PillButton {
+    // ── Poweroff button — bottom-left corner. Hold 2 s to confirm ─────
+    pwr := HoldButton {
         x: 12px;
         y: parent.height - self.height - 12px;
         width: 96px;
         height: 36px;
-        border-radius: 8px;
         text: "ÉTEINDRE";
+        tone: #ef4444;
         fg: #fca5a5;
         bg: #1f0e0e;
-        bg-hover: #3d1010;
-        bg-pressed: #7f1d1d;
-        line: #ef4444;
-        font-size: 12px;
-        clicked => { confirm-poweroff.open = true; }
+        confirmed => { Backend.poweroff(); }
     }
 
     // ── REC toggle — bottom-left, right of poweroff ───────────────────
@@ -214,40 +210,17 @@ export component PreparationPage inherits Rectangle {
         clicked => { Backend.toggle-recording(); }
     }
 
-    // ── Restart krabi_color — bottom-right corner ─────────────────────
-    PillButton {
+    // ── Restart krabi_color — bottom-right corner. Hold 2 s to confirm ──
+    HoldButton {
         x: parent.width - self.width - 12px;
         y: parent.height - self.height - 12px;
         width: 124px;
         height: 36px;
-        border-radius: 8px;
         text: "RESTART COLOR";
-        enabled: Backend.can-restart;   // never during a match
-        fg: Backend.can-restart ? #fcd34d : Theme.text-sec;
-        bg: #1a1000;
-        bg-hover: #2a1a00;
-        bg-pressed: #422006;
-        line: Backend.can-restart ? #f59e0b : Theme.border;
         font-size: 11px;
-        clicked => { confirm-restart.open = true; }
-    }
-
-    confirm-restart := ConfirmDialog {
-        width: parent.width;
-        height: parent.height;
-        title: "RELANCER LE ROBOT ?";
-        detail: "ROS redémarre : la couleur est relue, le recalage et la position sont remis à zéro.";
-        confirm-text: "RELANCER";
-        accent: #f59e0b;
-        accent-bg: #1a1000;
-        accent-text: #fcd34d;
+        enabled: Backend.can-restart;   // never during a match
+        tone: Backend.can-restart ? #f59e0b : Theme.border;
+        fg: Backend.can-restart ? #fcd34d : Theme.text-sec;
         confirmed => { Backend.restart(); }
-    }
-    confirm-poweroff := ConfirmDialog {
-        width: parent.width;
-        height: parent.height;
-        title: "ÉTEINDRE LE ROBOT ?";
-        confirm-text: "ÉTEINDRE";
-        confirmed => { Backend.poweroff(); }
     }
 }

@@ -1,4 +1,4 @@
-import { Theme, Backend } from "globals.slint";
+import { Theme, Backend, HoldProgress } from "globals.slint";
 import { NavBar, StateBanner } from "components.slint";
 import { PreparationPage } from "pages/preparation.slint";
 import { RecalagePage } from "pages/recalage.slint";
@@ -64,6 +64,22 @@ export component MainWindow inherits Window {
             vertical-stretch: 1;
             clip: true;
 
+            // Swipe left / right to change page. Below the pages: the buttons and the
+            // map keep their clicks, a swipe is taken from anywhere that is not a button.
+            SwipeGestureHandler {
+                width: parent.width;
+                height: parent.height;
+                handle-swipe-left: root.page < 5;
+                handle-swipe-right: root.page > 0;
+                swiped => {
+                    if (self.current-position.x < self.pressed-position.x) {
+                        root.page += 1;
+                    } else {
+                        root.page -= 1;
+                    }
+                }
+            }
+
             strip := Rectangle {
                 x: -root.page * parent.width;
                 width: 6 * parent.width;
@@ -77,19 +93,41 @@ export component MainWindow inherits Window {
                 CameraPage { x: 4 * parent.width / 6; width: root.width; height: parent.height; }
                 ScorePage { x: 5 * parent.width / 6; width: root.width; height: parent.height; }
             }
-
-            // Swipe left / right to change page (clicks inside the pages still work)
-            SwipeGestureHandler {
-                handle-swipe-left: root.page < 5;
-                handle-swipe-right: root.page > 0;
-                swiped => {
-                    if (self.current-position.x < self.pressed-position.x) {
-                        root.page += 1;
-                    } else {
-                        root.page -= 1;
-                    }
-                }
-            }
         }
+    }
+
+    // ── Long press in progress: an outline fills the screen, clockwise from the top left ──
+    property <length> edge: 6px;
+    property <length> perimeter: 2 * (root.width + root.height);
+    property <length> done: HoldProgress.value * perimeter;
+    // top: left to right
+    Rectangle {
+        x: 0px; y: 0px;
+        width: Math.min(root.done, root.width);
+        height: root.edge;
+        background: HoldProgress.tone;
+    }
+    // right: top to bottom
+    Rectangle {
+        x: root.width - root.edge; y: 0px;
+        width: root.edge;
+        height: Math.min(Math.max(root.done - root.width, 0px), root.height);
+        background: HoldProgress.tone;
+    }
+    // bottom: right to left
+    Rectangle {
+        property <length> w: Math.min(Math.max(root.done - root.width - root.height, 0px), root.width);
+        x: root.width - self.w; y: root.height - root.edge;
+        width: self.w;
+        height: root.edge;
+        background: HoldProgress.tone;
+    }
+    // left: bottom to top
+    Rectangle {
+        property <length> h: Math.min(Math.max(root.done - 2 * root.width - root.height, 0px), root.height);
+        x: 0px; y: root.height - self.h;
+        width: root.edge;
+        height: self.h;
+        background: HoldProgress.tone;
     }
 }
