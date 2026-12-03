@@ -62,6 +62,11 @@ void PreMatch::on_answer(bool success, const std::string & message)
 
 void PreMatch::refresh()
 {
+  // A robot which never published its state (older goal_strategy) cannot show that it
+  // restarted: do not hide its colour and tirette for ever.
+  if (restart_at_ && !last_state_ && clock_() - *restart_at_ > kRestartS) {
+    restart_at_.reset();
+  }
   const bool is_alive = alive();
   banner_ = krabi_gui::banner(is_alive, state_, tirette_inserted_(), errors_());
   can_recalage_ = krabi_gui::can_recalage(is_alive, state_);

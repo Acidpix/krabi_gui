@@ -89,8 +89,9 @@ int main(int argc, char ** argv)
       spin_thread = std::thread([&executor] {
           try {
             executor.spin();
-          } catch (const std::exception &) {
-            // shutdown races
+          } catch (const std::exception & e) {
+            // Without this thread the GUI receives nothing any more: say why
+            std::fprintf(stderr, "[krabi_gui] ROS thread stopped: %s\n", e.what());
           }
       });
     } catch (const std::exception & e) {

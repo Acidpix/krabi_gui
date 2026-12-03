@@ -103,6 +103,27 @@ TEST_F(Fixture, RestartThatDidNotWorkShowsTheOldRobotAgain)
   EXPECT_DOUBLE_EQ(pm.pose_x(), 1.0);
 }
 
+TEST_F(Fixture, RestartOfARobotWithoutPreMatchStateEndsAfterTwentySeconds)
+{
+  pm.restart();
+  EXPECT_TRUE(pm.restarting());
+  now += 19.0;
+  pm.refresh();
+  EXPECT_TRUE(pm.restarting());
+  now += 2.0;
+  pm.refresh();
+  EXPECT_FALSE(pm.restarting());
+}
+
+TEST_F(Fixture, RestartKeepsHidingARobotWhichWentSilent)
+{
+  pm.on_state("ready");
+  pm.restart();
+  now += 60.0;
+  pm.refresh();
+  EXPECT_TRUE(pm.restarting());
+}
+
 TEST_F(Fixture, NoRestartDuringAMatch)
 {
   pm.on_state("match");
