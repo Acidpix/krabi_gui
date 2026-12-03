@@ -14,6 +14,15 @@ Compatible with ROS messages from anywhere, so can be tested from simulation, or
 
 Pre-match state banner, Recalage tab and RESTART COLOR: see [RECALAGE.md](https://github.com/VictorDubois/goal_strategy/blob/main/docs/RECALAGE.md) (in French).
 
-To start: source the venv + ROS environment, go to the krabi_gui folder, and run python3 ./krabi_gui.py
+UI in [Slint](https://slint.dev) (`ui/*.slint`), logic and ROS in C++ (`src/`). The images are embedded in the executable.
+
+To build, the Slint C++ SDK is needed (one-off): unpack `Slint-cpp-<version>-Linux-<arch>.tar.gz` and `slint-compiler-Linux-<arch>.tar.gz` from https://github.com/slint-ui/slint/releases in the same folder, then
+
+```
+SLINT_PREFIX=/path/to/Slint-cpp-1.19.1-Linux-arm64 colcon build --merge-install --symlink-install --packages-select krabi_gui
+ros2 run krabi_gui krabi_gui [--simu] [--publish-tirette]
+```
+
+(`--simu`: simulation camera topic and fixed batteries; `--publish-tirette`: the GUI chooses the team colour and publishes it.) Tests: `colcon test --packages-select krabi_gui`.
 
 On the real robot, there is a service dedicated: [krabi_gui.service](https://github.com/VictorDubois/krabi-startscripts/blob/main/krabi_gui.service)

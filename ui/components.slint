@@ -1,0 +1,316 @@
+import { Theme, Backend, DiagItem } from "globals.slint";
+
+// Rounded clickable box with a label: the building block of every button.
+export component PillButton inherits Rectangle {
+    in property <string> text;
+    in property <color> fg: Theme.text-pri;
+    in property <color> bg: Theme.surface;
+    in property <color> bg-hover: bg;
+    in property <color> bg-pressed: bg-hover;
+    in property <color> line: Theme.border;
+    in property <length> line-width: 1px;
+    in property <length> font-size: 13px;
+    in property <int> font-weight: 600;
+    in property <length> letter-spacing: 1px;
+    in property <string> font-family: "";
+    in property <bool> enabled: true;
+    callback clicked();
+
+    border-radius: 10px;
+    border-width: line-width;
+    border-color: line;
+    background: !enabled ? bg : area.pressed ? bg-pressed : area.has-hover ? bg-hover : bg;
+    animate background { duration: 150ms; }
+
+    Text {
+        text: root.text;
+        color: root.fg;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        font-family: root.font-family;
+        letter-spacing: root.letter-spacing;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Small grey caption above a block of the Prépa / Match pages.
+export component Caption inherits Text {
+    color: Theme.text-sec;
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: 500;
+    horizontal-alignment: center;
+}
+
+export component NavBar inherits Rectangle {
+    in property <[string]> names;
+    in property <int> current;
+    callback tab-clicked(int);
+
+    background: Theme.surface;
+
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.border;
+    }
+    // Sliding accent underline
+    Rectangle {
+        height: 2px;
+        y: parent.height - self.height;
+        width: parent.width / names.length;
+        x: current * self.width;
+        background: Theme.accent;
+        animate x { duration: 180ms; easing: ease-out; }
+    }
+    for name[i] in names: Rectangle {
+        x: i * parent.width / names.length;
+        width: parent.width / names.length;
+        height: parent.height;
+
+        Text {
+            text: name;
+            font-size: 13px;
+            font-weight: root.current == i ? 600 : 400;
+            color: root.current == i ? Theme.accent : Theme.text-sec;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            animate color { duration: 150ms; }
+        }
+        TouchArea { clicked => { root.tab-clicked(i); } }
+    }
+}
+
+// State of the robot, on every page. Not clickable, never blocks navigation.
+// Rules: src/banner.cpp
+export component StateBanner inherits Rectangle {
+    property <string> kind: Backend.banner-kind;
+    property <bool> blinking: kind == "wait";
+    property <bool> lit: true;
+
+    property <color> style-bg:
+          kind == "wait"  ? #facc15
+        : kind == "busy"  ? #1e3a8a
+        : kind == "ready" ? #15803d
+        : kind == "error" ? #991b1b
+        : kind == "match" ? #181c28
+        : kind == "end"   ? #422006
+        : #1f2430;
+    property <color> style-fg:
+          kind == "wait"  ? #1a1000
+        : kind == "busy"  ? #dbeafe
+        : kind == "ready" ? #f0fdf4
+        : kind == "error" ? #fef2f2
+        : kind == "match" ? #86efac
+        : kind == "end"   ? #fcd34d
+        : #94a3b8;
+    property <color> style-line:
+          kind == "wait"  ? #facc15
+        : kind == "busy"  ? #3b82f6
+        : kind == "ready" ? #22c55e
+        : kind == "error" ? #ef4444
+        : kind == "match" ? #22c55e
+        : kind == "end"   ? #f59e0b
+        : #374151;
+
+    // Blinks the background only: the text stays readable
+    background: blinking && !lit ? #422006 : style-bg;
+
+    Timer {
+        interval: 500ms;
+        running: root.blinking;
+        triggered => { root.lit = !root.lit; }
+    }
+    changed blinking => { root.lit = true; }
+
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: root.style-line;
+    }
+    Text {
+        x: 12px;
+        width: parent.width - 24px;
+        height: parent.height;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        text: Backend.banner-text;
+        color: root.blinking && !root.lit ? #facc15 : root.style-fg;
+        overflow: elide;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+}
+
+// Modal confirmation: title, optional detail, ANNULER / confirm. Covers its parent.
+export component ConfirmDialog inherits Rectangle {
+    in-out property <bool> open: false;
+    in property <string> title;
+    in property <string> detail;
+    in property <string> confirm-text;
+    in property <color> accent: #ef4444;
+    in property <color> accent-bg: #1f0e0e;
+    in property <color> accent-text: #fca5a5;
+    callback confirmed();
+
+    background: #000000b0;
+    visible: open;
+
+    // Nothing behind the dialog can be clicked
+    TouchArea { }
+
+    Rectangle {
+        width: 380px;
+        height: root.detail == "" ? 150px : 210px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 16px;
+        background: Theme.surface;
+        border-color: root.accent;
+        border-width: 2px;
+
+        VerticalLayout {
+            padding: 24px;
+            spacing: 18px;
+            alignment: center;
+
+            Text {
+                text: root.title;
+                color: Theme.text-pri;
+                font-size: 16px;
+                font-weight: 700;
+                letter-spacing: 1px;
+                horizontal-alignment: center;
+            }
+            if root.detail != "": Text {
+                text: root.detail;
+                color: Theme.text-pri;
+                font-size: 13px;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 16px;
+
+                PillButton {
+                    width: 140px;
+                    height: 48px;
+                    text: "ANNULER";
+                    bg-pressed: Theme.surface2;
+                    clicked => { root.open = false; }
+                }
+                PillButton {
+                    width: 140px;
+                    height: 48px;
+                    text: root.confirm-text;
+                    fg: root.accent-text;
+                    bg: root.accent-bg;
+                    bg-pressed: Theme.surface2;
+                    line: root.accent;
+                    clicked => {
+                        root.open = false;
+                        root.confirmed();
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component DiagnosticItem inherits Rectangle {
+    in property <string> name;
+    in property <bool> status: true;
+    in property <bool> warning: false;  // WARN level (orange), only when status is false
+    in property <string> value;         // shown instead of OK / KO / WARN when set
+
+    property <color> tone: status ? #22c55e : (warning ? #f59e0b : #ef4444);
+
+    height: 36px;
+
+    HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 4px;
+        spacing: 10px;
+
+        // Status LED with a subtle glow
+        Rectangle {
+            width: 18px;
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                background: root.tone.with-alpha(0.2);
+                animate background { duration: 300ms; }
+            }
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: root.tone;
+                animate background { duration: 300ms; }
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.name;
+            color: Theme.text-pri;
+            font-size: 13px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: root.value != "" ? root.value : (root.status ? "OK" : (root.warning ? "WARN" : "KO"));
+            color: root.tone;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: "Monospace";
+            vertical-alignment: center;
+            animate color { duration: 300ms; }
+        }
+    }
+}
+
+export component DiagnosticSection inherits Rectangle {
+    in property <string> title;
+
+    background: Theme.surface;
+    border-radius: 10px;
+    border-color: Theme.border;
+    border-width: 1px;
+
+    VerticalLayout {
+        padding: 16px;
+
+        Text {
+            text: root.title;
+            color: Theme.text-pri;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            horizontal-alignment: center;
+        }
+        Rectangle {
+            height: 21px;
+            Rectangle {
+                y: 10px;
+                height: 1px;
+                background: Theme.border;
+            }
+        }
+        VerticalLayout {
+            @children
+        }
+        Rectangle { vertical-stretch: 1; }
+    }
+}

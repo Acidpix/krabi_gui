@@ -1,0 +1,103 @@
+import { Theme, Backend } from "../globals.slint";
+import { DiagnosticItem, DiagnosticSection } from "../components.slint";
+
+export component DiagnosticPage inherits Rectangle {
+    background: Theme.bg;
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 12px;
+
+            // ── ROS diagnostics ────────────────────────────────────────
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.surface;
+                border-radius: 10px;
+                border-color: Theme.border;
+                border-width: 1px;
+
+                VerticalLayout {
+                    padding: 16px;
+            
+
+                    Text {
+                        text: "ROS";
+                        color: Theme.text-pri;
+                        font-size: 14px;
+                        font-weight: 600;
+                        letter-spacing: 1px;
+                        horizontal-alignment: center;
+                    }
+                    Rectangle {
+                        height: 21px;
+                        Rectangle {
+                            y: 10px;
+                            height: 1px;
+                            background: Theme.border;
+                        }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        Flickable {
+                            width: parent.width;
+                            height: parent.height;
+                            content-height: Backend.ros-items.length * 36px;
+                            VerticalLayout {
+                                alignment: start;
+                                for item in Backend.ros-items: DiagnosticItem {
+                                    name: item.name;
+                                    status: item.ok;
+                                    warning: item.warning;
+                                    value: item.message;
+                                }
+                            }
+                        }
+                        if Backend.ros-items.length == 0: Text {
+                            text: "Aucun diagnostic reçu";
+                            color: Theme.text-sec;
+                            font-size: 13px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            // ── Right column: CAN / WiFi / services ────────────────────
+            DiagnosticSection {
+                width: 180px;
+                title: "Système";
+
+                DiagnosticItem { name: "Bus CAN"; status: Backend.can-bus; }
+                DiagnosticItem { name: "Wi-Fi"; status: Backend.wifi; value: Backend.wifi-ip; }
+                Rectangle { height: 1px; background: Theme.border; }
+                for s in Backend.services: DiagnosticItem {
+                    name: s.name;
+                    status: s.ok;
+                    warning: s.warning;
+                    value: s.message;   // systemd state
+                }
+            }
+        }
+
+        // ── Batteries ──────────────────────────────────────────────────
+        DiagnosticSection {
+            height: 140px;
+            title: "Batteries";
+
+            DiagnosticItem {
+                name: "Batterie puissance";
+                status: Backend.power-ok;
+                value: Backend.power-long-text;
+            }
+            DiagnosticItem {
+                name: "Batterie électronique";
+                status: Backend.elec-ok;
+                value: Backend.elec-long-text;
+            }
+        }
+    }
+}

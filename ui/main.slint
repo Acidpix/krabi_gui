@@ -1,0 +1,95 @@
+import { Theme, Backend } from "globals.slint";
+import { NavBar, StateBanner } from "components.slint";
+import { PreparationPage } from "pages/preparation.slint";
+import { RecalagePage } from "pages/recalage.slint";
+import { PositionPage } from "pages/position.slint";
+import { DiagnosticPage } from "pages/diagnostic.slint";
+import { CameraPage } from "pages/camera.slint";
+import { ScorePage } from "pages/score.slint";
+
+export { Backend }
+
+export component MainWindow inherits Window {
+    title: "Krabi GUI";
+    width: 800px;
+    height: 480px;
+    background: Theme.bg;
+
+    in-out property <int> page: 0;
+    changed page => { Backend.page-changed(root.page); }
+
+    VerticalLayout {
+        // ── Navigation bar + state banner (all pages) ──────────────────
+        NavBar {
+            height: 44px;
+            names: ["Prépa", "Recalage", "Carte", "Diag", "Caméra", "Match"];
+            current: root.page;
+            tab-clicked(idx) => { root.page = idx; }
+        }
+        HorizontalLayout {
+            height: 30px;
+
+            StateBanner { horizontal-stretch: 1; }
+
+            // Battery voltages
+            Rectangle {
+                width: 152px;
+                background: Theme.surface;
+
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 16px;
+                    Text {
+                        text: Backend.power-short-text;
+                        color: Backend.power-ok ? Theme.green : Theme.red;
+                        font-size: 12px;
+                        font-family: "Monospace";
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: Backend.elec-short-text;
+                        color: Backend.elec-ok ? Theme.green : Theme.red;
+                        font-size: 12px;
+                        font-family: "Monospace";
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        // ── Pages, side by side: the strip slides when the page changes ──
+        Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+
+            strip := Rectangle {
+                x: -root.page * parent.width;
+                width: 6 * parent.width;
+                height: parent.height;
+                animate x { duration: 250ms; easing: ease-in-out; }
+
+                PreparationPage { x: 0 * parent.width / 6; width: root.width; height: parent.height; }
+                RecalagePage { x: 1 * parent.width / 6; width: root.width; height: parent.height; }
+                PositionPage { x: 2 * parent.width / 6; width: root.width; height: parent.height; }
+                DiagnosticPage { x: 3 * parent.width / 6; width: root.width; height: parent.height; }
+                CameraPage { x: 4 * parent.width / 6; width: root.width; height: parent.height; }
+                ScorePage { x: 5 * parent.width / 6; width: root.width; height: parent.height; }
+            }
+
+            // Swipe left / right to change page (clicks inside the pages still work)
+            SwipeGestureHandler {
+                handle-swipe-left: root.page < 5;
+                handle-swipe-right: root.page > 0;
+                swiped => {
+                    if (self.current-position.x < self.pressed-position.x) {
+                        root.page += 1;
+                    } else {
+                        root.page -= 1;
+                    }
+                }
+            }
+        }
+    }
+}
